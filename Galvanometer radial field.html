@@ -1,0 +1,265 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Galvanometer radial field</title>
+<meta name="claude:search" content="An animation of a moving coil galvanometer with concave pole pieces, soft iron core and a rectangular coil. It loops between a front view and a top view, with the coil rotating and the area vector marked on each arm to show the radial magnetic field stays at 90 degrees to it. Also called radial field animation, class XII physics.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: a dark stage (the apparatus) in a light/dark page, controls above, legend and one-line physics below. */
+:root{
+  --bg:#f3f5f8; --fg:#14202e; --muted:#51627a; --panel:#ffffff; --line:#d5dce6; --accent:#0d6b5c; --btn:#e6ebf2;
+  --font-head:'Space Grotesk',system-ui,sans-serif; --font-body:'Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0b121b; --fg:#e6edf6; --muted:#97a6bb; --panel:#121c28; --line:#26354a; --accent:#3ddbb4; --btn:#1b2a3b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b121b; --fg:#e6edf6; --muted:#97a6bb; --panel:#121c28; --line:#26354a; --accent:#3ddbb4; --btn:#1b2a3b; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.55;
+  padding-block:20px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font:700 1.5rem/1.2 var(--font-head);margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:4px 0 0;max-width:62ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:flex;gap:4px;background:var(--btn);padding:3px;border-radius:9px}
+button{font:500 .85rem var(--font-body);color:var(--fg);background:transparent;border:0;padding:7px 14px;border-radius:7px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--panel);box-shadow:0 0 0 1px var(--line)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#play{background:var(--btn);min-width:84px}
+.stage{background:#0e1726;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+canvas{display:block;width:100%;aspect-ratio:800/490}
+.cap{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;min-height:3.4em}
+.cap b{font-family:var(--font-head)}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px 18px;padding:0;margin:0;list-style:none;font-size:.88rem}
+.legend li{display:flex;gap:9px;align-items:center;min-width:0}
+.sw{flex:none;width:22px;height:12px;border-radius:3px}
+.v{position:relative;font-style:italic;font-family:'Times New Roman',serif;font-weight:700;margin-right:.05em}
+.v::before{content:"";position:absolute;left:.05em;right:.05em;top:-.12em;border-top:1.5px solid currentColor}
+.v::after{content:"";position:absolute;right:.02em;top:-.2em;width:.32em;height:.32em;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:rotate(45deg)}
+.eq{font-family:'Times New Roman',serif;font-size:1.05em}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Radial field in a moving coil galvanometer</h1>
+    <p class="sub">Concave pole pieces and the soft iron core make the field point along a radius everywhere in the gap, so the coil never turns out of it.</p>
+  </header>
+
+  <div class="bar">
+    <div class="seg" role="group" aria-label="View">
+      <button id="b-loop" aria-pressed="true">Loop</button>
+      <button id="b-front" aria-pressed="false">Front view</button>
+      <button id="b-top" aria-pressed="false">Top view</button>
+    </div>
+    <button id="play">Pause</button>
+  </div>
+
+  <div class="stage"><canvas id="c" role="img" aria-label="Animation of a galvanometer coil rotating in a radial magnetic field, shown from the front and from the top"></canvas></div>
+
+  <div class="cap" id="cap"></div>
+
+  <ul class="legend">
+    <li><span class="sw" style="background:#ef4444"></span>N pole (concave face)</li>
+    <li><span class="sw" style="background:#3b82f6"></span>S pole (concave face)</li>
+    <li><span class="sw" style="background:#a3adbb"></span>Soft iron core</li>
+    <li><span class="sw" style="background:#f59e0b"></span>Rectangular coil</li>
+    <li><span class="sw" style="background:#22d3a0"></span>Radial field <span class="v">B</span></li>
+    <li><span class="sw" style="background:#e879f9"></span>Area vector <span class="v">A</span></li>
+  </ul>
+</div>
+
+<script>
+(function(){
+  var W=800,H=490,CX=400,CY=250;
+  var RC=50, RA=82, RP=104, RO=176, SPAN=52*Math.PI/180, THMAX=36*Math.PI/180;
+  var COL={N:'#ef4444',S:'#3b82f6',core:'#a3adbb',coil:'#f59e0b',B:'#22d3a0',A:'#e879f9',axis:'#cbd5e1',bg:'#0e1726',txt:'#e6edf6'};
+  var cv=document.getElementById('c'), c=cv.getContext('2d');
+  var cap=document.getElementById('cap');
+  var mode='loop', playing=true, t=0, last=null;
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce){playing=false;t=1;document.getElementById('play').textContent='Play';}
+
+  var CAPS={
+    front:'<b>Front view.</b> Looking at the coil face-on, the field lines run left to right across the gap, along the plane of the coil. <span class="v">A</span> points out of the screen (&#8857;), so <span class="v">B</span> and <span class="v">A</span> are at 90&deg;. As the coil turns, both projections change together.',
+    top:'<b>Top view.</b> Looking down the axis, the coil is edge-on. The field is radial, so at the arm it lies along the coil plane, while <span class="v">A</span> is tangent to the circle the arm moves on. For every angle &theta;, the angle between <span class="v">B</span> and <span class="v">A</span> stays 90&deg;, so torque <span class="eq">&tau; = NIAB sin 90&deg; = NIAB</span>.'
+  };
+  var shown='';
+  function setCap(v){ if(shown!==v){shown=v;cap.innerHTML=CAPS[v];} }
+
+  function resize(){
+    var r=cv.getBoundingClientRect(), d=Math.min(window.devicePixelRatio||1,2);
+    cv.width=Math.round(r.width*d); cv.height=Math.round(r.width*d*H/W);
+    draw();
+  }
+  if(window.ResizeObserver) new ResizeObserver(resize).observe(cv); else window.addEventListener('resize',resize);
+
+  function arrow(x1,y1,x2,y2,col,w,hd){
+    var a=Math.atan2(y2-y1,x2-x1);
+    c.strokeStyle=col;c.fillStyle=col;c.lineWidth=w;c.lineCap='round';
+    c.beginPath();c.moveTo(x1,y1);c.lineTo(x2-Math.cos(a)*hd*0.7,y2-Math.sin(a)*hd*0.7);c.stroke();
+    c.beginPath();c.moveTo(x2,y2);
+    c.lineTo(x2-hd*Math.cos(a-0.42),y2-hd*Math.sin(a-0.42));
+    c.lineTo(x2-hd*Math.cos(a+0.42),y2-hd*Math.sin(a+0.42));c.closePath();c.fill();
+  }
+  function vecLabel(txt,x,y,col){
+    c.save();c.font='italic 700 17px "Times New Roman",serif';c.textAlign='center';c.textBaseline='middle';
+    c.fillStyle=col;c.fillText(txt,x,y);
+    c.strokeStyle=col;c.lineWidth=1.5;c.beginPath();c.moveTo(x-6,y-13);c.lineTo(x+7,y-13);c.stroke();
+    c.beginPath();c.moveTo(x+7,y-13);c.lineTo(x+3,y-16);c.moveTo(x+7,y-13);c.lineTo(x+3,y-10);c.stroke();
+    c.restore();
+  }
+  function text(s,x,y,col,size,weight,align){
+    c.font=(weight||500)+' '+size+'px Inter,system-ui,sans-serif';c.fillStyle=col;c.textAlign=align||'center';c.textBaseline='middle';c.fillText(s,x,y);
+  }
+  function outlined(s,x,y,col,size){
+    c.font='700 '+size+'px Inter,system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';
+    c.lineWidth=4;c.strokeStyle=COL.bg;c.strokeText(s,x,y);c.fillStyle=col;c.fillText(s,x,y);
+  }
+  function badge(th,viewName){
+    c.font='600 14px "Space Grotesk",Inter,sans-serif';c.textAlign='left';c.textBaseline='middle';c.fillStyle=COL.txt;
+    c.fillText(viewName,22,28);
+    c.font='500 13px Inter,sans-serif';c.fillStyle='#97a6bb';
+    c.fillText('coil angle \u03B8 = '+(th*180/Math.PI).toFixed(0)+'\u00B0',22,50);
+    c.textAlign='right';c.fillStyle=COL.B;c.font='600 13px Inter,sans-serif';
+    c.fillText('angle between B and A = 90\u00B0 at every \u03B8',W-22,28);
+  }
+
+  function poleTop(sign){
+    var a0=(sign<0?Math.PI:0);
+    c.beginPath();
+    c.arc(CX,CY,RO,a0-SPAN,a0+SPAN);
+    c.arc(CX,CY,RP,a0+SPAN,a0-SPAN,true);
+    c.closePath();
+    c.fillStyle=sign<0?COL.N:COL.S;c.fill();
+    c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=1.5;c.stroke();
+  }
+
+  function drawTop(th,al){
+    c.save();c.globalAlpha=al;
+    badge(th,'TOP VIEW');
+    poleTop(-1);poleTop(1);
+    outlined('N',CX-(RO+RP)/2-4,CY,'#fff',26);outlined('S',CX+(RO+RP)/2+4,CY,'#fff',26);
+    // core
+    var g=c.createRadialGradient(CX-14,CY-14,6,CX,CY,RC);g.addColorStop(0,'#cdd4de');g.addColorStop(1,'#7f8a9a');
+    c.beginPath();c.arc(CX,CY,RC,0,7);c.fillStyle=g;c.fill();c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=1.5;c.stroke();
+    // path of the arms
+    c.setLineDash([3,5]);c.strokeStyle='rgba(203,213,225,.35)';c.lineWidth=1;c.beginPath();c.arc(CX,CY,RA,0,7);c.stroke();c.setLineDash([]);
+    // field lines (radial)
+    for(var k=-3;k<=3;k++){
+      var f=k*15*Math.PI/180;
+      var ux=Math.cos(f),uy=Math.sin(f);
+      arrow(CX-ux*(RP-3),CY-uy*(RP-3),CX-ux*(RC+3),CY-uy*(RC+3),'rgba(34,211,160,.5)',1.6,8);
+      arrow(CX+ux*(RC+3),CY+uy*(RC+3),CX+ux*(RP-3),CY+uy*(RP-3),'rgba(34,211,160,.5)',1.6,8);
+    }
+    // swing range ghosts and coil
+    c.save();c.translate(CX,CY);
+    [-THMAX,THMAX].forEach(function(g2){c.save();c.rotate(-g2);c.setLineDash([4,5]);c.strokeStyle='rgba(245,158,11,.3)';c.lineWidth=1.5;c.beginPath();c.moveTo(-RA,0);c.lineTo(RA,0);c.stroke();c.restore();});
+    c.setLineDash([]);
+    c.rotate(-th);
+    c.strokeStyle='rgba(245,158,11,.75)';c.lineWidth=3;c.beginPath();c.moveTo(-RA,0);c.lineTo(RA,0);c.stroke();
+    c.fillStyle=COL.coil;c.strokeStyle='#fff';c.lineWidth=1.2;
+    [-RA,RA].forEach(function(x){c.fillRect(x-8,-6,16,12);c.strokeRect(x-8,-6,16,12);});
+    c.restore();
+    // axis dot
+    c.beginPath();c.arc(CX,CY,3.5,0,7);c.fillStyle=COL.axis;c.fill();
+    // vectors at both arms
+    var u={x:Math.cos(th),y:-Math.sin(th)}, tt={x:Math.sin(th),y:Math.cos(th)};
+    [1,-1].forEach(function(s){
+      var P={x:CX+s*RA*u.x,y:CY+s*RA*u.y};
+      arrow(P.x-30*u.x,P.y-30*u.y,P.x+30*u.x,P.y+30*u.y,COL.B,3.2,11);
+      arrow(P.x,P.y,P.x+50*tt.x,P.y+50*tt.y,COL.A,3.2,11);
+      var m=11; c.strokeStyle='#fff';c.lineWidth=1.4;c.beginPath();
+      c.moveTo(P.x+m*u.x,P.y+m*u.y);c.lineTo(P.x+m*(u.x+tt.x),P.y+m*(u.y+tt.y));c.lineTo(P.x+m*tt.x,P.y+m*tt.y);c.stroke();
+      outlined('90\u00B0',P.x+27*u.x+22*tt.x,P.y+27*u.y+22*tt.y,'#fff',12);
+      vecLabel('B',P.x+44*u.x,P.y+44*u.y,COL.B);
+      vecLabel('A',P.x+68*tt.x,P.y+68*tt.y,COL.A);
+    });
+    // leader labels
+    c.setLineDash([2,3]);c.strokeStyle='rgba(203,213,225,.6)';c.lineWidth=1;
+    c.beginPath();c.moveTo(CX,402);c.lineTo(CX,CY+RC+3);c.stroke();
+    c.setLineDash([]);
+    text('soft iron core',CX,414,'#cbd5e1',13,500);
+    text('coil (edge-on), arms in the gap',CX,436,COL.coil,13,500);
+    text('concave pole faces: uniform gap',CX,458,'#97a6bb',12,400);
+    c.restore();
+  }
+
+  function drawFront(th,al){
+    c.save();c.globalAlpha=al;
+    badge(th,'FRONT VIEW');
+    var ct=Math.cos(th), st=Math.sin(th);
+    var yP=105, yC=122, yK=100;
+    // poles
+    c.fillStyle=COL.N;c.fillRect(CX-RO,CY-yP,RO-RP,2*yP);c.fillStyle=COL.S;c.fillRect(CX+RP,CY-yP,RO-RP,2*yP);
+    c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=1.5;c.strokeRect(CX-RO,CY-yP,RO-RP,2*yP);c.strokeRect(CX+RP,CY-yP,RO-RP,2*yP);
+    outlined('N',CX-(RO+RP)/2,CY,'#fff',26);outlined('S',CX+(RO+RP)/2,CY,'#fff',26);
+    // core
+    var g=c.createLinearGradient(CX-RC,0,CX+RC,0);g.addColorStop(0,'#7f8a9a');g.addColorStop(.45,'#d3d9e2');g.addColorStop(1,'#7f8a9a');
+    c.fillStyle=g;c.fillRect(CX-RC,CY-yC,2*RC,2*yC);c.strokeStyle='rgba(255,255,255,.5)';c.strokeRect(CX-RC,CY-yC,2*RC,2*yC);
+    // field lines
+    [-80,-55,-30,0,25,50,80].forEach(function(y){
+      arrow(CX-RP+3,CY+y,CX-RC-3,CY+y,'rgba(34,211,160,.5)',1.6,8);
+      arrow(CX+RC+3,CY+y,CX+RP-3,CY+y,'rgba(34,211,160,.5)',1.6,8);
+    });
+    // axis
+    c.setLineDash([6,5]);c.strokeStyle=COL.axis;c.globalAlpha=al*0.8;c.lineWidth=1.2;c.beginPath();c.moveTo(CX,CY-yC-22);c.lineTo(CX,CY+yC+22);c.stroke();c.setLineDash([]);c.globalAlpha=al;
+    text('axis',CX,CY-yC-34,COL.axis,12,500);
+    // coil
+    var xr=RA*ct;
+    c.fillStyle='rgba(245,158,11,.16)';c.fillRect(CX-xr,CY-yK,2*xr,2*yK);
+    c.strokeStyle=COL.coil;c.lineWidth=5;c.lineJoin='round';c.strokeRect(CX-xr,CY-yK,2*xr,2*yK);
+    // vectors on both arms
+    var yB=38, yA=-42;
+    [1,-1].forEach(function(s){
+      var x=CX+s*xr;
+      arrow(x-27*ct,CY+yB,x+27*ct,CY+yB,COL.B,3.2,10);
+      vecLabel('B',x+(s>0?1:-1)*0+0,CY+yB+24,COL.B);
+      // area vector: out of the screen at theta=0, tilts sideways as the coil turns
+      var r=12;
+      c.strokeStyle=COL.A;c.lineWidth=2.6;c.beginPath();c.arc(x,CY+yA,r,0,7);c.stroke();
+      c.fillStyle=COL.A;c.beginPath();c.arc(x,CY+yA,2+4*ct,0,7);c.fill();
+      if(Math.abs(st)>0.04){arrow(x+r+1,CY+yA,x+r+1+46*st,CY+yA,COL.A,3,10);}
+      vecLabel('A',x,CY+yA-30,COL.A);
+    });
+    text('A points out of the screen (toward you) at \u03B8 = 0',CX,436,COL.A,12.5,500);
+    text('coil turns about the vertical axis; field stays along its plane',CX,458,'#97a6bb',12,400);
+    c.restore();
+  }
+
+  var H1=0.2;
+  function fa(s){
+    var h=H1;
+    if(s<h) return .5+.5*s/h;
+    if(s<6-h) return 1;
+    if(s<6+h) return (6+h-s)/(2*h);
+    if(s<16-h) return 0;
+    return .5*(s-(16-h))/h;
+  }
+  function draw(){
+    var th=THMAX*Math.sin(2*Math.PI*t/8);
+    var a;
+    if(mode==='front')a=1;else if(mode==='top')a=0;else a=fa(((t%16)+16)%16);
+    var d=Math.min(window.devicePixelRatio||1,2), sc=cv.width/W;
+    c.setTransform(sc,0,0,sc,0,0);
+    c.fillStyle=COL.bg;c.fillRect(0,0,W,H);
+    if(a>0.001)drawFront(th,a);
+    if(1-a>0.001)drawTop(th,1-a);
+    setCap(a>=.5?'front':'top');
+  }
+  function frame(ts){
+    if(last===null)last=ts;
+    var dt=Math.min((ts-last)/1000,0.1);last=ts;
+    if(playing)t+=dt;
+    draw();requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  function setMode(m){
+    mode=m;
+    ['loop','front','top'].forEach(function(k){document.getElementById('b-'+k).setAttribute('aria-pressed',k===m?'true':'false');});
+  }
+  ['loop','front','top'].forEach(function(k){document.getElementById('b-'+k).addEventListener('click',function(){setMode(k);});});
+  var pb=document.getElementById('play');
+  pb.addEventListener('click',function(){playing=!playing;pb.textContent=playing?'Pause':'Play';});
+})();
+</script>
+
+</body></html>
