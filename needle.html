@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Needle in the tank</title>
+<meta name="claude:search" content="An animated classroom visual of apparent depth: a microscope focuses on a needle at the bottom of a tank, first with water and then with another liquid. Step through or play it. No solution is shown.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout: scene left, step text + eyepiece right; stacks on phones */
+:root{--bg:#f2f6f8;--panel:#fff;--fg:#17252e;--muted:#5a6b76;--accent:#c2410c;--water:#38a3d8;--liquid:#d99a1e;--metal:#3d4f5c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f171c;--panel:#18232b;--fg:#e6eef2;--muted:#9bacb7;--accent:#fb923c;--metal:#a9bcc9;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f171c;--panel:#18232b;--fg:#e6eef2;--muted:#9bacb7;--accent:#fb923c;--metal:#a9bcc9;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:920px;margin:auto;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{margin:0 0 4px;font-size:1.6rem}p{margin:0}.q{color:var(--muted);max-width:65ch}
+.grid{display:flex;flex-wrap:wrap;gap:16px;margin-top:16px}
+.card{background:var(--panel);border-radius:12px;padding:14px;min-width:0}
+.scene{flex:1 1 380px}.side{flex:1 1 260px;display:flex;flex-direction:column;gap:14px}
+svg{display:block;width:100%;height:auto;max-height:78vh}
+svg text{fill:var(--fg);font-size:15px}
+h2{font-size:1.1rem;margin:0 0 4px}.think{margin-top:8px;color:var(--accent);font-weight:600}
+button{font:inherit;padding:8px 16px;border-radius:8px;border:1px solid var(--muted);background:transparent;color:var(--fg);cursor:pointer}
+button.main{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+button:disabled{opacity:.4}.row{display:flex;gap:8px;flex-wrap:wrap}
+.eye{width:170px;max-width:100%;margin:auto}
+</style>
+</head>
+<body style="margin:0">
+<main>
+<p><a href="index.html" style="color:var(--accent)">&larr; Home</a></p>
+<h1>Needle in the tank</h1>
+<p class="q">A needle lies at the bottom of a tank filled to 12.5 cm. A microscope sees it at an apparent depth of 9.4 cm with water. The water is then replaced by a liquid of refractive index 1.63, up to the same height.</p>
+<div class="grid">
+<div class="card scene">
+<svg viewBox="0 0 480 670" role="img" aria-label="Tank, needle and microscope">
+<rect id="liq" x="92" width="296" opacity=".35"/>
+<line id="surf" x1="92" x2="388" stroke-width="3"/>
+<path d="M90 310V642H390V310" fill="none" stroke="var(--metal)" stroke-width="4"/>
+<g id="rays" fill="none" stroke="var(--accent)" stroke-width="2">
+<path id="real"/><path id="virt" stroke-dasharray="5 5"/>
+<circle id="d1" r="5" fill="var(--accent)"/><circle id="d2" r="5" fill="var(--accent)"/></g>
+<g id="needle"><path d="M180 636L292 636L304 634L292 632L180 632Z" fill="var(--metal)"/><ellipse cx="187" cy="634" rx="5" ry="1.5" fill="var(--panel)"/></g>
+<g id="img"><path d="M180 2L292 2L304 0L292 -2L180 -2Z" fill="var(--accent)"/><text x="176" y="5" text-anchor="end">image</text></g>
+<text x="240" y="662" text-anchor="middle">real needle</text>
+<g stroke="var(--muted)" fill="none"><path id="h1" d="M66 340V640M58 340H74M58 640H74"/></g>
+<text id="h1t" transform="translate(52 490) rotate(-90)" text-anchor="middle">height = 12.5 cm</text>
+<g id="app"><path id="appl" stroke="var(--accent)" stroke-width="2" fill="none"/><text id="appt" x="404">9.4 cm</text></g>
+<g id="mic" fill="var(--metal)">
+<path d="M228 -16H252L248 0H232Z"/><rect x="222" y="-112" width="36" height="96" rx="4"/><rect x="230" y="-140" width="20" height="28"/><rect x="220" y="-148" width="40" height="10" rx="3"/>
+<rect x="258" y="-74" width="70" height="10"/><circle cx="272" cy="-69" r="11"/></g>
+<g id="shift"><path id="shl" stroke="var(--accent)" stroke-width="2" fill="none"/><text id="sht" x="140" text-anchor="end" style="font-size:18px;font-weight:700">moved by ?</text></g>
+</svg>
+</div>
+<div class="side">
+<div class="card" aria-live="polite"><h2 id="title"></h2><p id="text"></p><p class="think" id="think"></p></div>
+<div class="card"><svg class="eye" viewBox="0 0 120 120" aria-label="View through the microscope">
+<circle cx="60" cy="60" r="56" fill="var(--bg)" stroke="var(--metal)" stroke-width="6"/>
+<g id="view"><path d="M20 63L84 63L102 60L84 57L20 57Z" fill="var(--metal)"/><ellipse cx="29" cy="60" rx="5" ry="1.5" fill="var(--bg)"/></g></svg>
+<p id="focus" style="text-align:center"></p></div>
+<div class="row"><button id="prev">Back</button><button id="next" class="main">Next step</button><button id="play">Play all</button></div>
+</div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id), set=(id,a)=>{for(const k in a)$(id).setAttribute(k,a[k])};
+const K=24,B=640,H=12.5,S=B-H*K,W=15*K,NW=1.33,NL=1.63;
+const tip=n=>B-H*K*(1-1/n)-W;
+const M0=B-W,M1=tip(NW),M2=tip(NL);
+// level (0..1), n, microscope tip, rays, apparent label, shift label
+const steps=[
+{l:0,n:NW,m:M0,t:"1. Empty tank",x:"The microscope is focused directly on the needle. The view is sharp.",q:"Note where the microscope is."},
+{l:1,n:NW,m:M0,t:"2. Pour water",x:"Water rises to 12.5 cm. The needle appears to lift, and the view turns blurry.",q:"Why is the microscope no longer in focus?"},
+{l:1,n:NW,m:M0,r:1,t:"3. Follow the light",x:"Light from the needle bends away from the normal as it leaves the water. Traced back (dashed), the rays seem to start higher up.",q:"Where does your eye think the needle is?"},
+{l:1,n:NW,m:M1,r:1,a:1,t:"4. Focus again",x:"The microscope is raised until the image is sharp. It is now focused on the image, 9.4 cm below the surface.",q:"Which is real: 12.5 cm or 9.4 cm?"},
+{l:1,n:NL,m:M1,r:1,t:"5. Change the liquid",x:"Water is replaced by a liquid of refractive index 1.63, to the same height. The rays bend more.",q:"Predict: will the microscope go up or down?",swap:1},
+{l:1,n:NL,m:M2,r:1,s:1,t:"6. Focus once more",x:"The microscope is moved until the image is sharp again.",q:"How far did it move from its position in water? Work it out."}];
+let i=0,cur={l:0,n:NW,m:M0},raf,timer;
+function draw(c,s){
+ const lv=B-H*K*c.l, iy=B-(B-lv)*(1-1/c.n), col=c.n>1.5?"var(--liquid)":"var(--water)";
+ set("liq",{y:lv,height:B-lv,fill:col});set("surf",{y1:lv,y2:lv,stroke:col,opacity:c.l>.01?1:0});
+ set("img",{transform:`translate(0 ${iy})`,opacity:c.l>.3?1:0});
+ set("mic",{transform:`translate(0 ${c.m})`});
+ let r="",v="";
+ const pts=[-1,1].map(g=>{const ey=lv-90,sx=240+g*40,ex=240+g*40*(iy-ey)/(iy-lv);r+=`M240 634L${sx} ${lv}L${ex} ${ey}`;v+=`M${sx} ${lv}L240 ${iy}`;return[sx,ex]});
+ set("real",{d:r});set("virt",{d:v});set("rays",{opacity:s.r&&c.l>.99?1:0});
+ rayGeo={pts,lv,m:lv-90};
+ const err=Math.abs(c.m-(iy-W));
+ $("view").style.filter=`blur(${Math.min(err/14,6)}px)`;$("focus").textContent=err<3?"In focus":"Out of focus";
+ set("appl",{d:`M396 ${lv}H412M404 ${lv}V${iy}M396 ${iy}H412`});set("appt",{x:418,y:(lv+iy)/2+5});
+ set("app",{opacity:s.a?1:0});
+ set("shl",{d:`M148 ${M1}H226M148 ${M2}H226M156 ${M1}V${M2}`});set("sht",{y:(M1+M2)/2+6});set("shift",{opacity:s.s&&Math.abs(c.m-M2)<1?1:0});
+}
+let rayGeo;
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function go(k){
+ i=k;const s=steps[i],from={...cur},start=performance.now(),dur=still?1:s.swap?3200:1600;
+ $("title").textContent=s.t;$("text").textContent=s.x;$("think").textContent=s.q;
+ $("prev").disabled=!i;$("next").textContent=i==steps.length-1?"Start again":"Next step";
+ cancelAnimationFrame(raf);
+ const f=now=>{let p=Math.min((now-start)/dur,1);const e=x=>x*x*(3-2*x);
+  if(s.swap&&from.n<1.5){cur={m:s.m,n:p<.5?from.n:s.n,l:p<.5?from.l*(1-e(p*2)):e(p*2-1)};}
+  else{const q=e(p);cur={m:from.m+(s.m-from.m)*q,n:s.n,l:from.l+(s.l-from.l)*q};}
+  draw(cur,s);if(p<1)raf=requestAnimationFrame(f);};
+ raf=requestAnimationFrame(f);
+}
+function dots(now){ if(rayGeo){const p=(now/1500)%1;rayGeo.pts.forEach(([sx,ex],k)=>{const a=p<.5,t=a?p*2:p*2-1;
+  set("d"+(k+1),{cx:a?240+(sx-240)*t:sx+(ex-sx)*t,cy:a?634+(rayGeo.lv-634)*t:rayGeo.lv+(rayGeo.m-rayGeo.lv)*t,opacity:still?0:1})})}
+ requestAnimationFrame(dots)}
+function stop(){clearInterval(timer);timer=null;$("play").textContent="Play all"}
+$("next").onclick=()=>{stop();go((i+1)%steps.length)};
+$("prev").onclick=()=>{stop();go(i-1)};
+$("play").onclick=()=>{if(timer)return stop();go(0);$("play").textContent="Pause";timer=setInterval(()=>{go(i+1);if(i==steps.length-1)stop()},5000)};
+go(0);requestAnimationFrame(dots);
+</script>
+</body>
+</html>
