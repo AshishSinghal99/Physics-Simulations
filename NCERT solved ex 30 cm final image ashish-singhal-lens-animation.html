@@ -1,0 +1,95 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Three lenses, rays and waves</title>
+<meta name="claude:search" content="Physics animation by Ashish Singhal of a three-lens combination (+10, -10, +30 cm). Ray diagram and wavefront picture play side by side and form the same image. Play, pause and scrub controls on a dark optics bench.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* layout: name banner, two equal optics benches, one shared clock */
+:root{color-scheme:dark;--bg:#07101d;--panel:#0c1929;--line:#22364f;--fg:#eef4ff;--mute:#93a9c6;--ray:#ffee00;--wave:#4fe3ff;
+--disp:'Space Grotesk',system-ui,sans-serif;--body:'Inter',system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--body)}
+main{max-width:1900px;margin:auto;padding-block:18px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+header{text-align:center}
+h1{font:700 clamp(34px,6vw,68px)/1.05 var(--disp);margin:0;letter-spacing:.01em}
+h1::after{content:"";display:block;width:140px;height:4px;background:var(--ray);margin:10px auto 8px}
+header p{margin:0;color:var(--mute);font-size:clamp(14px,1.8vw,21px)}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:14px}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
+figcaption{font:700 20px var(--disp)}
+canvas{width:100%;height:auto;display:block}
+#cap{text-align:center;font:500 clamp(16px,1.7vw,23px)/1.4 var(--disp);min-height:2.9em;margin:0}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,select{font:600 14px var(--body);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px 14px;cursor:pointer}
+input[type=range]{flex:1;min-width:160px;accent-color:var(--ray)}
+:focus-visible{outline:2px solid var(--wave);outline-offset:2px}
+small{color:var(--mute);text-align:center}
+.video main{padding-block:40px;gap:30px}.video .ctl,.video small{display:none}
+</style>
+<main>
+<header><h1>Ashish Singhal</h1><p>One lens puzzle, two pictures of light: rays and wavefronts</p></header>
+<div class="pair">
+<figure><figcaption style="color:var(--ray)">Light as rays</figcaption><canvas id="r" role="img" aria-label="Ray diagram through three lenses"></canvas></figure>
+<figure><figcaption style="color:var(--wave)">Light as wavefronts</figcaption><canvas id="w" role="img" aria-label="Wavefronts passing through three lenses"></canvas></figure>
+</div>
+<p id="cap" aria-live="polite"></p>
+<div class="ctl">
+<button id="play">Pause</button><button id="again">Restart</button>
+<input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position of light">
+<select id="speed" aria-label="Speed"><option value="0.5">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option></select>
+<button id="perp" aria-pressed="false">Show rays on wavefronts</button>
+</div>
+<small>Thin lenses, near-axis model. Object height (6 cm) is chosen for drawing; it is not part of the question.</small>
+</main>
+<script>
+const L=[{x:0,f:10},{x:5,f:-10},{x:15,f:30}],S={x:-30,y:6},END=52,HALF=11,GAP=3;
+function trace(y1){let x=S.x,y=S.y,u=(y1-S.y)/(0-S.x),W=0;const n=[{x,y,W}];
+ L.forEach((l,i)=>{const d=l.x-x;y+=u*d;W+=d*(1+u*u/2);x=l.x;n.push({x,y,W});
+  W+=[81/20,0,36/60][i]-y*y/(2*l.f);n.push({x,y,W});u-=y/l.f});
+ const d=END-x;n.push({x:END,y:y+u*d,W:W+d*(1+u*u/2)});return n}
+const main5=[-3,0,3,6,9].map(trace),many=Array.from({length:97},(_,i)=>trace(-3+i/8));
+function at(n,s){for(let i=1;i<n.length;i++)if(s<=n[i].W){const a=n[i-1],b=n[i],t=(s-a.W)/(b.W-a.W||1);return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,i}}return null}
+const c=main5[1],W1=c[1].W,W2=c[3].W,W3=c[5].W;
+const fx=(45-c[6].x)/(c[7].x-c[6].x),WF=c[6].W+(c[7].W-c[6].W)*fx,SMAX=Math.max(...many.map(n=>n[7].W));
+const CW=900,CH=440,k=CW/86,X=x=>(x+34)*k,Y=y=>CH/2-y*k;
+function setup(id){const e=document.getElementById(id),d=2;e.width=CW*d;e.height=CH*d;const g=e.getContext('2d');g.scale(d,d);return g}
+const R=setup('r'),V=setup('w');
+function line(g,p,col,w,glow,dash){g.save();g.strokeStyle=col;g.lineWidth=w;g.lineJoin=g.lineCap='round';if(glow){g.shadowColor=col;g.shadowBlur=glow}if(dash)g.setLineDash(dash);g.beginPath();let pen=false;for(const q of p){if(!q){pen=false;continue}pen?g.lineTo(X(q.x),Y(q.y)):g.moveTo(X(q.x),Y(q.y));pen=true}g.stroke();g.restore()}
+function text(g,t,x,y,col='#eef4ff',sz=17,al='center'){g.fillStyle=col;g.font=`600 ${sz}px Inter,system-ui,sans-serif`;g.textAlign=al;g.fillText(t,x,y)}
+function arrow(g,x,h,col){line(g,[{x,y:0},{x,y:h}],col,4);const d=Math.sign(h);g.fillStyle=col;g.beginPath();g.moveTo(X(x),Y(h));g.lineTo(X(x)-8,Y(h)+13*d);g.lineTo(X(x)+8,Y(h)+13*d);g.fill()}
+function lens(g,l){const x=X(l.x),t=Y(HALF),b=Y(-HALF),m=CH/2,w=11;g.beginPath();
+ if(l.f>0){g.moveTo(x,t);g.quadraticCurveTo(x+w*2,m,x,b);g.quadraticCurveTo(x-w*2,m,x,t)}
+ else{g.moveTo(x-w,t);g.lineTo(x+w,t);g.quadraticCurveTo(x-3,m,x+w,b);g.lineTo(x-w,b);g.quadraticCurveTo(x+3,m,x-w,t)}
+ g.fillStyle='rgba(120,190,255,.22)';g.strokeStyle='#8cc8ff';g.lineWidth=1.5;g.fill();g.stroke()}
+function dim(g,a,b,y,t){const p=Y(y);g.strokeStyle='#93a9c6';g.lineWidth=1;g.beginPath();g.moveTo(X(a),p);g.lineTo(X(b),p);for(const x of[a,b]){g.moveTo(X(x),p-6);g.lineTo(X(x),p+6)}g.stroke();text(g,t,(X(a)+X(b))/2,p+22,'#93a9c6',15)}
+function bench(g,s){g.clearRect(0,0,CW,CH);line(g,[{x:-33,y:0},{x:51,y:0}],'#3b5576',1.5);L.forEach(l=>lens(g,l));
+ ['L₁  +10 cm','L₂  −10 cm','L₃  +30 cm'].forEach((t,i)=>text(g,t,X([-3,6.5,17.5][i]),Y([13,16,13][i]),'#cfe2ff',16));
+ dim(g,-30,0,-13,'30 cm');dim(g,0,5,-13,'5 cm');dim(g,5,15,-13,'10 cm');
+ arrow(g,S.x,S.y,'#ff8a5c');text(g,'Object O',X(S.x),Y(S.y)-14);
+ if(s>=WF){arrow(g,45,-9,'#7dff9a');dim(g,15,45,-17,'30 cm');text(g,'Final image',X(45),Y(-9)+26,'#7dff9a')}}
+function draw(s){const head=Math.min(s,SMAX);
+ bench(R,head);
+ if(head>W2){main5.forEach(n=>line(R,[n[3],{x:15,y:-3}],'rgba(255,238,0,.4)',1.2,0,[5,6]));text(R,'lens 1 alone aims here',X(15)+12,Y(-9.5),'#d9cf6a',13,'left')}
+ for(const n of main5){const q=at(n,head);const p=q?n.slice(0,q.i).concat(q):n;line(R,p,'#ffee00',2.6,9);
+  for(let v=s%GAP;v<=head;v+=GAP){const d=at(n,v);if(d){R.fillStyle='#fffbd0';R.beginPath();R.arc(X(d.x),Y(d.y),3,0,7);R.fill()}}}
+ bench(V,head);
+ if(perp)main5.forEach(n=>{const q=at(n,head);line(V,q?n.slice(0,q.i).concat(q):n,'rgba(255,238,0,.55)',1.4)});
+ for(let v=s%GAP;v<=head;v+=GAP)line(V,many.map(n=>at(n,v)),'rgba(79,227,255,.75)',2,4);
+ line(V,many.map(n=>at(n,head)),'#d5fbff',3.2,12);
+ const cap=document.getElementById('cap'),t=
+ head<W1?'Light spreads out from the object. Wavefronts are curved, and rays cross them at right angles.':
+ head<W2?'Lens 1 (convex, +10 cm) delays the middle of the wave most. The wave now curves inward, so rays come closer.':
+ head<W3?'Lens 2 (concave, −10 cm) delays the edges most. The wave becomes flat, so rays travel parallel.':
+ head<WF?'Lens 3 (convex, +30 cm) bends the flat wave into a curve closing on one point.':
+ 'Both pictures agree: the image is 30 cm beyond lens 3. It is real, inverted and enlarged.';
+ if(cap.textContent!==t)cap.textContent=t}
+let s=0,on=!matchMedia('(prefers-reduced-motion: reduce)').matches,perp=false,rate=1,last=null;
+const $=i=>document.getElementById(i),HOLD=45;
+function sync(){$('play').textContent=on?'Pause':'Play';$('seek').value=Math.min(s,SMAX)/SMAX*1000}
+function loop(t){if(on&&last!==null){s+=Math.min(t-last,100)/1000*6*rate;if(s>SMAX+HOLD)s=0;sync();draw(s)}last=t;requestAnimationFrame(loop)}
+$('play').onclick=()=>{on=!on;sync()};$('again').onclick=()=>{s=0;on=true;sync();draw(s)};
+$('seek').oninput=e=>{on=false;s=e.target.value/1000*SMAX;$('play').textContent='Play';draw(s)};
+$('speed').onchange=e=>rate=+e.target.value;
+$('perp').onclick=e=>{perp=!perp;e.target.setAttribute('aria-pressed',perp);e.target.textContent=(perp?'Hide':'Show')+' rays on wavefronts';draw(s)};
+if(!on)s=SMAX;sync();draw(s);document.fonts.ready.then(()=>draw(s));requestAnimationFrame(loop);
+window.lab={SMAX,WF,frame(v){on=false;s=v;draw(v)},spread:()=>many.map(n=>{const q=at(n,WF);return[q.x,q.y]})};
+</script>
