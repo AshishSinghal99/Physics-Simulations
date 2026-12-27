@@ -9,31 +9,37 @@
 @media (prefers-color-scheme:dark){:root{--bg:#0f171c;--panel:#18232b;--fg:#e6eef2;--accent:#fb923c}}
 body{background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,sans-serif;margin:0}
 main{max-width:720px;margin:auto;padding:32px 16px}
-h1{margin:0;font-size:2.2rem}
-a.card{display:block;background:var(--panel);border-radius:12px;padding:16px;text-decoration:none;color:var(--fg)}
+h1{margin:0;font-size:2.2rem;line-height:1.25}
+.photo{position:absolute;top:16px;right:16px;width:90px;height:90px;border-radius:50%;object-fit:cover}
+.top{min-height:90px}
+a.card{display:block;background:var(--panel);border-radius:12px;padding:16px;margin-bottom:16px;text-decoration:none;color:var(--fg)}
 a.card strong{color:var(--accent)}
 footer{margin-top:40px;font-size:.85rem}
+/* on phones, keep the heading clear of the photo */
+@media (max-width:960px){.top{padding-right:96px}h1{font-size:1.7rem}}
 </style>
 </head>
 <body>
+<img class="photo" src="Ashish%20Singhal%20Photo%2085%20kb.jpeg" alt="Ashish Singhal">
 <main>
-<img src="Ashish%20Singhal%20Photo%2085%20kb.jpeg" alt="Ashish Singhal" style="float:right;width:90px;height:90px;border-radius:50%;object-fit:cover;margin-left:12px">
+<div class="top">
 <h1>Physics in Motion by Ashish Singhal</h1>
+</div>
 <p>See the question before you solve it.</p>
 <h2>Physics Deep Dive</h2>
 
-<!-- To add an animation, copy the card above and change the file name and text -->
-<br>
+<!-- To add an animation, copy one card line and change the file name and text -->
+  <br>
 <a class="card" href="ashish-singhal-shm-animation.html"><strong>Simple harmonic motion</strong><br>Where is the object fastest, and where does it stop?</a>
-<br>
+  <br>
 <a class="card" href="ashish-singhal-pulley-animation.html"><strong>Pulley in motion</strong><br>Which way will the masses move, and why?</a>
-<br>
+  <br>
 <a class="card" href="NCERT%20solved%20ex%2030%20cm%20final%20image%20ashish-singhal-lens-animation.html"><strong>Lens system: the final image</strong><br>Where will the final image form?</a>
 <br>
-<a class="card" href="Galvanometer%20radial%20field.html"><strong>Galvanometer radial field</strong><br>Why is the magnetic field made radial?</a>
+  <a class="card" href="Galvanometer%20radial%20field.html"><strong>Galvanometer radial field</strong><br>Why is the magnetic field made radial?</a>
 <br>
-<a class="card" href="needle.html"><strong>Needle in the tank</strong><br>Why does a needle under water look closer?</a>
-<br>
+  <a class="card" href="needle.html"><strong>Needle in the tank</strong><br>Why does a needle under water look closer?</a>
+
 <footer>&copy; 2026 Physics in Motion. An independent site, not affiliated with NCERT.</footer>
 </main>
 </body>
