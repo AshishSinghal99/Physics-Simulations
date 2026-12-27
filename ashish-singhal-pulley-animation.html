@@ -1,0 +1,80 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Table and movable pulley</title>
+<meta name="claude:search" content="Physics animation by Ashish Singhal of a block m1 on a smooth table pulled by a hanging block m2 through a fixed and a movable pulley. Play, pause, scrub and tension arrow controls.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* layout: same name banner as the lens page, one large bench, controls below */
+:root{color-scheme:dark;--bg:#07101d;--panel:#0c1929;--line:#22364f;--fg:#eef4ff;--mute:#93a9c6;--ray:#ffee00;
+--disp:'Space Grotesk',system-ui,sans-serif;--body:'Inter',system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--body)}
+main{max-width:1500px;margin:auto;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
+header{text-align:center}
+h1{font:700 clamp(34px,5vw,62px)/1.05 var(--disp);margin:0}
+h1::after{content:"";display:block;width:140px;height:4px;background:var(--ray);margin:8px auto 6px}
+header p{margin:0;color:var(--mute);font-size:clamp(14px,1.6vw,20px)}
+.bench{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
+canvas{width:100%;height:auto;display:block}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:600 14px var(--body);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px 14px;cursor:pointer}
+input{flex:1;min-width:160px;accent-color:var(--ray)}
+:focus-visible{outline:2px solid #4fe3ff;outline-offset:2px}
+small{color:var(--mute);text-align:center}
+.video main{max-width:1600px;padding-block:14px}.video .ctl,.video small{display:none}.video canvas{width:auto;height:850px;margin:auto}
+</style>
+<main>
+<header><h1>Ashish Singhal</h1><p>Watch the two blocks. Do they move equally far in the same time?</p></header>
+<div class="bench"><canvas id="c" role="img" aria-label="Block on a table connected through a fixed and a movable pulley to a hanging block"></canvas></div>
+<div class="ctl"><button id="play">Pause</button><button id="again">Restart</button>
+<input type="range" id="seek" min="0" max="1000" value="0" aria-label="Time">
+<button id="ten" aria-pressed="true">Hide tensions</button></div>
+<small>No friction, massless pulleys, light string that does not stretch. Shown in slow motion. Faint outlines mark equal time intervals.</small>
+</main>
+<script>
+const W=1600,H=850,c=document.getElementById('c');c.width=W*2;c.height=H*2;const g=c.getContext('2d');g.scale(2,2);
+const PINK='#ff4fa8',D2=190;
+function line(p,col,w,dash){g.save();g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';if(dash)g.setLineDash(dash);g.beginPath();p.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.stroke();g.restore()}
+function text(t,x,y,col,sz=30,al='center'){g.fillStyle=col;g.font=`600 ${sz}px Inter,system-ui,sans-serif`;g.textAlign=al;g.fillText(t,x,y)}
+function head(x,y,a,col,s=18){g.save();g.translate(x,y);g.rotate(a);g.fillStyle=col;g.beginPath();g.moveTo(s,0);g.lineTo(-s*.7,-s*.7);g.lineTo(-s*.7,s*.7);g.fill();g.restore()}
+function box(x,y,w,h,col,name){g.fillStyle=col;g.fillRect(x,y,w,h);g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(x,y,w,h);text(name,x+w/2,y+h/2+12,'#07101d',36)}
+function wheel(x,y,r,a){g.fillStyle='#1d3654';g.strokeStyle='#8cc8ff';g.lineWidth=5;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.stroke();
+ for(let i=0;i<3;i++){const t=a+i*Math.PI/3,u=Math.cos(t)*(r-8),v=Math.sin(t)*(r-8);line([[x-u,y-v],[x+u,y+v]],'#8cc8ff',3)}
+ g.fillStyle='#eef4ff';g.beginPath();g.arc(x,y,8,0,7);g.fill()}
+/* string path: m1 -> over fixed pulley -> under movable pulley -> ceiling */
+function path(x1,yc){const p=[];for(let x=x1;x<1220;x+=4)p.push([x,180]);
+ for(let i=0;i<=20;i++){const a=-Math.PI/2+i/20*Math.PI/2;p.push([1220+35*Math.cos(a),215+35*Math.sin(a)])}
+ p.push([1255,yc]);for(let i=0;i<=40;i++){const a=Math.PI-i/40*Math.PI;p.push([1325+70*Math.cos(a),yc+70*Math.sin(a)])}
+ p.push([1395,70]);return p}
+let tens=true;
+function draw(f){ /* f: fraction of the run time, 0..1 */
+ const d2=D2*f*f,d1=2*d2,x1=120+d1,yc=360+d2;g.clearRect(0,0,W,H);
+ g.fillStyle='#14263d';g.fillRect(50,250,1130,590);line([[50,250],[1180,250],[1180,840]],'#8cc8ff',4);
+ line([[1315,70],[1475,70]],'#8cc8ff',6);for(let x=1325;x<1480;x+=24)line([[x,70],[x+18,50]],'#8cc8ff',2);
+ line([[1180,250],[1220,215]],'#8cc8ff',8);
+ /* strobe outlines at equal times */
+ g.save();g.globalAlpha=.4;for(let i=0;i<=4;i++){const q=i/4;if(q>f)break;const s=D2*q*q;g.setLineDash([8,7]);g.lineWidth=2;
+  g.strokeStyle='#ff9d5c';g.strokeRect(120+2*s,110,200,140);g.strokeStyle='#7dff9a';g.strokeRect(1255,530+s,140,110)}g.restore();
+ const p=path(x1+240,yc);line(p,'#ffee00',5);
+ let run=0,next=30;for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);while(run+l>=next){const t=(next-run)/l;g.fillStyle='#07101d';g.beginPath();g.arc(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,4,0,7);g.fill();next+=50}run+=l}
+ wheel(1220,215,35,d1/35);wheel(1325,yc,70,d2/70);
+ line([[1325,yc],[1325,yc+170]],'#ffee00',5);line([[1325,yc],[1325,yc+95]],'#dbe9ff',16);
+ box(x1,110,200,140,'#ff9d5c','m₁');line([[x1+200,180],[x1+240,180]],'#dbe9ff',6);
+ box(1255,yc+170,140,110,'#7dff9a','m₂');
+ if(tens){const m=(x1+240+1220)/2;head(m,180,0,PINK);text('T₁',m,155,PINK);
+  head(1255,(215+yc)/2,-Math.PI/2,PINK);text('T₁',1225,(215+yc)/2+10,PINK);
+  head(1395,(70+yc)/2,-Math.PI/2,PINK);text('T₁',1435,(70+yc)/2+10,PINK);
+  head(1325,yc+133,-Math.PI/2,PINK);text('T₂',1362,yc+143,PINK)}
+ if(f>.02){const L=110*f;line([[x1+100-L/2,75],[x1+100+L/2,75]],'#ff9d5c',6);head(x1+100+L/2,75,0,'#ff9d5c');text('motion of m₁',x1+100,48,'#ff9d5c',24);
+  const y=yc+185;line([[1440,y],[1440,y+L/2]],'#7dff9a',6);head(1440,y+L/2,Math.PI/2,'#7dff9a');text('motion of m₂',1412,y-22,'#7dff9a',24,'left')}
+}
+const RUN=4,HOLD=1.8,$=i=>document.getElementById(i);
+let t=0,on=!matchMedia('(prefers-reduced-motion: reduce)').matches,last=null;
+const show=()=>draw(Math.min(t/RUN,1));
+function sync(){$('play').textContent=on?'Pause':'Play';$('seek').value=Math.min(t/RUN,1)*1000}
+function loop(now){if(on&&last!==null){t+=Math.min(now-last,100)/1000;if(t>RUN+HOLD)t=0;sync();show()}last=now;requestAnimationFrame(loop)}
+$('play').onclick=()=>{on=!on;sync()};$('again').onclick=()=>{t=0;on=true;sync();show()};
+$('seek').oninput=e=>{on=false;t=e.target.value/1000*RUN;$('play').textContent='Play';show()};
+$('ten').onclick=e=>{tens=!tens;e.target.setAttribute('aria-pressed',tens);e.target.textContent=(tens?'Hide':'Show')+' tensions';show()};
+if(!on)t=RUN;sync();show();document.fonts.ready.then(show);requestAnimationFrame(loop);
+window.lab={frame(s){on=false;t=s;show()}};
+</script>
