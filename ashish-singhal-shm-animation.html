@@ -1,0 +1,67 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Circle to SHM</title>
+<meta name="claude:search" content="Physics animation by Ashish Singhal: uniform circular motion on a circle of radius A, with its projection on the y-axis doing simple harmonic motion. Live displacement, velocity and acceleration graphs.">
+<style>
+/* layout: name banner, reference circle beside y-t graph, v-t and a-t below */
+:root{color-scheme:dark;--bg:#07101d;--panel:#0c1929;--line:#22364f;--fg:#eef4ff;--mute:#93a9c6;--ray:#ffee00}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Inter,system-ui,sans-serif}
+main{max-width:1500px;margin:auto;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
+header{text-align:center}
+h1{font:700 clamp(34px,5vw,62px)/1.05 'Space Grotesk',Inter,system-ui,sans-serif;margin:0}
+h1::after{content:"";display:block;width:140px;height:4px;background:var(--ray);margin:8px auto 6px}
+header p{margin:0;color:var(--mute);font-size:clamp(14px,1.6vw,20px)}
+.bench{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
+canvas{width:100%;height:auto;display:block}
+.ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.ctl label{display:flex;gap:8px;align-items:center}
+button{font:600 14px Inter,system-ui,sans-serif;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px 14px;cursor:pointer}
+input{accent-color:var(--ray);width:130px}
+:focus-visible{outline:2px solid #4fe3ff;outline-offset:2px}
+.video main{max-width:1600px;padding-block:14px}.video .ctl{display:none}.video canvas{width:auto;height:860px;margin:auto}
+</style>
+<main>
+<header><h1>Ashish Singhal</h1><p>Uniform circular motion and its shadow: simple harmonic motion</p></header>
+<div class="bench"><canvas id="c" role="img" aria-label="Particle moving on a circle, its projection on the y-axis, and graphs of displacement, velocity and acceleration"></canvas></div>
+<div class="ctl"><button id="play">Pause</button>
+<label>A <input type="range" id="A" min="0.5" max="1" step="0.05" value="1"></label>
+<label>ω <input type="range" id="w" min="0.5" max="2" step="0.1" value="1"></label>
+<label>φ <input type="range" id="p" min="0" max="360" step="15" value="0"></label>
+<span id="out"></span></div>
+</main>
+<script>
+const W=1600,H=870,c=document.getElementById('c');c.width=W*2;c.height=H*2;const g=c.getContext('2d');g.scale(2,2);
+const $=i=>document.getElementById(i),Y='#ffee00',V='#4fe3ff',AC='#ff6fb5',P='#ff9d5c',M='#93a9c6';
+const CX=300,CY=300,R=200,T0=6;
+let th=0,wt=0,amp=1,om=1,phi=0,on=!matchMedia('(prefers-reduced-motion: reduce)').matches,last=null;
+function line(x1,y1,x2,y2,col,w=2,dash){g.save();g.strokeStyle=col;g.lineWidth=w;if(dash)g.setLineDash(dash);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.restore()}
+function arrow(x1,y1,x2,y2,col,w=5){const d=Math.hypot(x2-x1,y2-y1);if(d<4)return;const a=Math.atan2(y2-y1,x2-x1),s=Math.min(16,d);line(x1,y1,x2-s*.8*Math.cos(a),y2-s*.8*Math.sin(a),col,w);g.fillStyle=col;g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-s*Math.cos(a-.45),y2-s*Math.sin(a-.45));g.lineTo(x2-s*Math.cos(a+.45),y2-s*Math.sin(a+.45));g.fill()}
+function dot(x,y,r,col){g.save();g.shadowColor=col;g.shadowBlur=14;g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.restore()}
+function text(t,x,y,col=M,sz=22,al='left',it){g.fillStyle=col;g.font=`${it?'italic 500':'600'} ${sz}px ${it?"'DejaVu Serif',Cambria,Georgia,serif":'Inter,system-ui,sans-serif'}`;g.textAlign=al;g.fillText(t,x,y)}
+/* graph over two periods; k is the angle swept since t=0, shown modulo 4π */
+function graph(x0,x1,y0,h,fn,col,name,eq,peak){const k=wt%(4*Math.PI),X=u=>x0+(x1-x0)*u/(4*Math.PI);
+ line(x0,y0,x1,y0,'#3b5576',1.5);line(x0,y0-h-12,x0,y0+h+12,'#3b5576',1.5);
+ for(let i=1;i<=4;i++){line(X(i*Math.PI),y0-5,X(i*Math.PI),y0+5,M,1.5);text(['T/2','T','3T/2','2T'][i-1],X(i*Math.PI),y0+24,M,15,'center')}
+ for(const s of[-1,1])line(x0,y0+s*h,x1,y0+s*h,'#22364f',1,[4,6]);
+ g.save();g.strokeStyle=col;g.lineWidth=3.5;g.beginPath();for(let i=0;i<=300;i++){const u=k*i/300;i?g.lineTo(X(u),y0-h*fn(u+phi)):g.moveTo(X(u),y0-h*fn(u+phi))}g.stroke();g.restore();
+ dot(X(k),y0-h*fn(k+phi),7,col);text(name,x0+12,y0-h-18,col,20);text(eq,x1,y0-h-18,'#b9cbe4',20,'right',1);text('+'+peak,x0-10,y0-h+6,M,15,'right');text('−'+peak,x0-10,y0+h+6,M,15,'right');return X(k)}
+function draw(){const r=R*amp;th=wt+phi;const px=CX+r*Math.cos(th),py=CY-r*Math.sin(th);g.clearRect(0,0,W,H);
+ line(CX-R-40,CY,CX+R+40,CY,'#3b5576',1.5);line(CX,CY-R-45,CX,CY+R+45,'#3b5576',1.5);text('x',CX+R+48,CY+7,M,22,'left',1);text('y',CX-22,CY-R-32,M,22,'left',1);
+ g.strokeStyle='#8cc8ff';g.lineWidth=2.5;g.beginPath();g.arc(CX,CY,r,0,7);g.stroke();
+ g.strokeStyle=M;g.lineWidth=2;g.beginPath();g.arc(CX,CY,44,0,-(th%(2*Math.PI)),true);g.stroke();text('ωt + φ',CX+50,CY-14,M,18,'left',1);
+ line(CX,CY,px,py,'#eef4ff',3);text('A',(CX+px)/2+34*Math.sin(th),(CY+py)/2+34*Math.cos(th),'#eef4ff',24,'center',1);
+ line(CX,CY,CX,py,Y,7);line(px,py,CX,py,M,1.5,[6,6]);
+ arrow(px,py,px-110*Math.sin(th),py-110*Math.cos(th),V);arrow(px,py,px-80*Math.cos(th),py+80*Math.sin(th),AC);
+ dot(px,py,13,P);dot(CX,py,12,Y);text('P',px+(Math.cos(th)>0?20:-20),py-16,P,26,'center');text('P′',CX-42,py+8,Y,26,'center');
+ const gx=graph(660,1540,CY,r,Math.sin,Y,'Displacement','y(t) = A sin(ωt + φ)','A');
+ line(CX,py,gx,CY-r*Math.sin(th),Y,1.5,[3,7]);
+ graph(90,760,720,90,Math.cos,V,'Velocity','v(t) = ωA cos(ωt + φ)','ωA');
+ graph(880,1550,720,90,u=>-Math.sin(u),AC,'Acceleration','a(t) = −ω²A sin(ωt + φ) = −ω²y(t)','ω²A');
+ text('ω = 2π/T',800,855,'#b9cbe4',20,'center',1)}
+function loop(now){if(on&&last!==null){wt+=Math.min(now-last,100)/1000*2*Math.PI/T0*om;draw()}last=now;requestAnimationFrame(loop)}
+function read(){amp=+$('A').value;om=+$('w').value;phi=$('p').value*Math.PI/180;$('out').textContent=`A × ${amp.toFixed(2)}, ω × ${om.toFixed(1)}, φ = ${$('p').value}°`;draw()}
+['A','w','p'].forEach(i=>$(i).oninput=read);
+$('play').onclick=()=>{on=!on;$('play').textContent=on?'Pause':'Play'};
+if(!on){wt=1;$('play').textContent='Play'}read();document.fonts.ready.then(draw);requestAnimationFrame(loop);
+window.lab={frame(s){on=false;wt=2*Math.PI*s/T0;draw()}};
+</script>
